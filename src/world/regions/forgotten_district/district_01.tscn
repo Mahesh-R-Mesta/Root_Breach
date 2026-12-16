@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://fg8w4qo2n77j"]
+
+[ext_resource type="Script" uid="uid://bn4ylro01q0t6" path="res://src/world/regions/forgotten_district/district_01.gd" id="1"]
+
+[node name="District01" type="Node2D" unique_id=971056177]
+script = ExtResource("1")

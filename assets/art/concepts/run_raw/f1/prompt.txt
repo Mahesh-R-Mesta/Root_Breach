@@ -1,0 +1,5 @@
+Use the reference image as the CHARACTER and STYLE guide only. Draw a NEW pose of the same character (same face, short dark hair, amber visor, slate-navy cropped jacket, rust scarf and shirt, dark pants, black boots, backpack with cyan LED, cyan wrist deck on the near arm, dark baton with cyan tip held in the FAR hand), same crisp 16-bit pixel-art style, same size and proportions, same dark outlines.
+
+POSE: side-scroller RUN CYCLE frame 1 of 8, facing RIGHT, strict side profile. CONTACT pose: right (near) leg stretched forward with the heel about to touch the ground, left (far) leg extended behind with the toe pushing off, torso leaned slightly forward, near arm (with the cyan wrist deck) swung back, far arm holding the baton swung forward. Feet on one horizontal baseline at the bottom.
+
+OUTPUT: square 1:1, single character centered with generous margin, flat solid magenta (#FF00FF) background, no ground line, no shadow, no text.

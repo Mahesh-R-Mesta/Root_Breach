@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://gjxy7yr00hqn"]
+
+[ext_resource type="Script" uid="uid://c6fe6gotcnnnl" path="res://src/world/regions/autonomous_warzone/warzone_02.gd" id="1"]
+
+[node name="Warzone02" type="Node2D" unique_id=595778681]
+script = ExtResource("1")

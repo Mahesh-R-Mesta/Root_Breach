@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "provider": "gemini",
+  "kind": "image",
+  "route": "rest",
+  "apiBase": "https://generativelanguage.googleapis.com/v1beta",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent",
+  "requestedModel": "gemini-3.1-flash-image",
+  "options": {
+    "model": "gemini-3.1-flash-image",
+    "generationConfig": {
+      "responseModalities": [
+        "IMAGE"
+      ],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      }
+    }
+  },
+  "promptSha256": "e428b6dc3536ba07fc35b6a65c0bae59993d0fc8ad264c69a7d5731d08a3aa5d",
+  "references": [
+    {
+      "path": "/Users/maheshmesta/x-ai-war/assets/art/concepts/kael_master_v4.jpg",
+      "sha256": "7af3b3dda1f224057f5557f0dde236fb2d4ef840f35966c2e9fdc54bf54be473",
+      "size": [
+        1024,
+        1024
+      ],
+      "mime": "image/jpeg",
+      "bytes": 440042
+    }
+  ],
+  "lastFrame": null,
+  "keyEnv": "GOOGLE_API_KEY or GEMINI_API_KEY",
+  "paidRequests": 1,
+  "automaticPostRetries": 0,
+  "outDir": "/Users/maheshmesta/x-ai-war/assets/art/concepts/run_raw/f1",
+  "execution": "execute",
+  "capability": {
+    "verifiedAt": "2026-10-06",
+    "docs": [
+      "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-image"
+    ],
+    "async": false
+  },
+  "pricing": {
+    "unit": "output_image",
+    "quantity": 1,
+    "qualifiers": {
+      "resolution": "1K"
+    },
+    "inputs": null,
+    "note": "thinking and text tokens are not included; input image tokens are not included"
+  },
+  "fingerprint": "9684c042197b62d2e67509fdba38af4fae3235385adda0c2a0e0905a87bba0ee",
+  "estimate": {
+    "usd": 0.067,
+    "currency": "USD",
+    "basis": "1 output_image x 0.067 = 0.067 USD list price (verified 2026-10-06); excludes tax and rejected attempts; thinking and text tokens are not included; input image tokens are not included",
+    "pricesVersion": "2026-10-06",
+    "items": [
+      {
+        "unit": "output_image",
+        "quantity": 1,
+        "usdEach": 0.067,
+        "usd": 0.067,
+        "source": "https://ai.google.dev/gemini-api/docs/pricing",
+        "verifiedAt": "2026-10-06",
+        "resolution": "1K"
+      }
+    ]
+  },
+  "consent": {
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-image",
+    "calls": 1,
+    "estimateUsd": 0.067,
+    "apiHost": "generativelanguage.googleapis.com"
+  },
+  "status": "failed",
+  "clientRequestId": "3cb341acaf30416ca946320f50903b5d",
+  "receipt": {
+    "startedAt": "2026-12-07T12:33:29.792Z",
+    "submittedAt": "2026-12-07T12:33:29.794Z",
+    "completedAt": "2026-12-07T12:33:30.356Z",
+    "wallMs": 565,
+    "providerMs": 563,
+    "attempt": 2,
+    "purpose": "route_media image",
+    "toolVersion": "generate_media/0.5.0",
+    "outcomeCode": "quota"
+  },
+  "ledger": {
+    "projectDir": "/Users/maheshmesta/x-ai-war",
+    "reservationId": "0e32fa2f0a6a4d6b958f8d65934b7fe0",
+    "status": "failed"
+  },
+  "error": {
+    "httpStatus": 429,
+    "code": "429",
+    "type": "RESOURCE_EXHAUSTED",
+    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: [url] To monitor your current usage, head to: [url] * Quota exceeded for metric: generativelanguage.googleapis.[blob], limit: 0, model: gemini-3.1-flash-image, description: Gener"
+  },
+  "errorType": "MediaError"
+}

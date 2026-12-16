@@ -1,0 +1,140 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="2"]
+[ext_resource type="Script" path="res://src/ui/hud.gd" id="3"]
+[ext_resource type="Script" path="res://src/ui/touch_overlay.gd" id="4"]
+[ext_resource type="Script" path="res://src/ui/map_overlay.gd" id="5"]
+[ext_resource type="Script" path="res://src/ui/ending_overlay.gd" id="6"]
+[ext_resource type="Shader" path="res://assets/shaders/atmosphere_vignette.gdshader" id="7"]
+[ext_resource type="Script" path="res://src/ui/title_overlay.gd" id="8"]
+[ext_resource type="Script" path="res://src/ui/ability_unlock_overlay.gd" id="9"]
+[ext_resource type="Script" path="res://src/ui/intro_story_overlay.gd" id="10"]
+
+[sub_resource type="ShaderMaterial" id="VignetteMat"]
+shader = ExtResource("7")
+shader_parameter/intensity = 0.34
+shader_parameter/softness = 0.58
+shader_parameter/tint = Color(0.02, 0.04, 0.08, 1)
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2")]
+
+[node name="VignetteLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Vignette" type="ColorRect" parent="VignetteLayer"]
+material = SubResource("VignetteMat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Hud" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="Touch" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="TouchOverlay" type="Control" parent="Touch"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Title" type="CanvasLayer" parent="."]
+layer = 40
+
+[node name="TitleOverlay" type="Control" parent="Title"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8")
+
+[node name="IntroStory" type="CanvasLayer" parent="."]
+layer = 45
+
+[node name="IntroStoryOverlay" type="Control" parent="IntroStory"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="MapOverlay" type="Control" parent="Menu"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="AbilityPopup" type="CanvasLayer" parent="."]
+layer = 55
+
+[node name="AbilityUnlockOverlay" type="Control" parent="AbilityPopup"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9")
+
+[node name="Ending" type="CanvasLayer" parent="."]
+layer = 60
+
+[node name="EndingOverlay" type="Control" parent="Ending"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Fade" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="ColorRect" type="ColorRect" parent="Fade"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
