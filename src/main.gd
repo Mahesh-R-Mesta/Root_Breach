@@ -5,6 +5,7 @@ extends Node
 @onready var world: Node2D = $World
 @onready var player: Player = $Player
 @onready var fade: ColorRect = $Fade/ColorRect
+@onready var hud: Control = $HUD/Hud
 @onready var map_overlay: Control = $Menu/MapOverlay
 @onready var touch_overlay: Control = $Touch/TouchOverlay
 @onready var title_overlay: Control = $Title/TitleOverlay
@@ -23,28 +24,41 @@ func _ready() -> void:
 	title_overlay.settings_requested.connect(func() -> void: map_overlay.open_settings())
 	if OS.is_debug_build():
 		title_overlay.dev_level_requested.connect(_on_dev_level_requested)
+	hud.pause_requested.connect(_on_hud_pause)
+	hud.map_requested.connect(_on_hud_map)
+	map_overlay.return_to_title_requested.connect(_on_return_to_title)
 	intro_story.finished.connect(_on_intro_finished)
 	fade.color = Color(0, 0, 0, 1)
 	await get_tree().process_frame
 	if "--continue" in OS.get_cmdline_user_args() and SaveManager.load_game(1):
 		await SceneManager.continue_game()
+		_set_gameplay_ui(true)
 	elif "--skip-title" in OS.get_cmdline_user_args():
 		await SceneManager.start_new_game()
+		_set_gameplay_ui(true)
 	else:
 		await SceneManager.start_new_game()
 		player.set_locked(true)
+		_set_gameplay_ui(false)
 		title_overlay.open_title()
+
+
+func _set_gameplay_ui(active: bool) -> void:
+	hud.call("set_buttons_enabled", active)
+	map_overlay.set("allow_hotkeys", active)
 
 
 func _on_title_new_game() -> void:
 	_intro_starts_new_game = true
 	player.set_locked(true)
+	_set_gameplay_ui(false)
 	intro_story.call("play_intro")
 
 
 func _on_title_story() -> void:
 	_intro_starts_new_game = false
 	player.set_locked(true)
+	_set_gameplay_ui(false)
 	intro_story.call("play_intro")
 
 
@@ -53,7 +67,9 @@ func _on_intro_finished() -> void:
 		_intro_starts_new_game = false
 		await SceneManager.start_new_game()
 		player.set_locked(false)
+		_set_gameplay_ui(true)
 	else:
+		_set_gameplay_ui(false)
 		title_overlay.open_title()
 
 
@@ -61,9 +77,29 @@ func _on_title_continue() -> void:
 	if SaveManager.load_game(1):
 		await SceneManager.continue_game()
 		player.set_locked(false)
+		_set_gameplay_ui(true)
 	else:
 		await SceneManager.start_new_game()
 		player.set_locked(false)
+		_set_gameplay_ui(true)
+
+
+func _on_hud_pause() -> void:
+	if not title_overlay.is_open() and not intro_story.call("is_playing"):
+		map_overlay.open_pause()
+
+
+func _on_hud_map() -> void:
+	if not title_overlay.is_open() and not intro_story.call("is_playing"):
+		map_overlay.open_map()
+
+
+func _on_return_to_title() -> void:
+	if SceneManager.current_room != null:
+		SaveManager.save_game(1)
+	player.set_locked(true)
+	_set_gameplay_ui(false)
+	title_overlay.open_title()
 
 
 func _on_dev_level_requested(scene_path: String, unlock_all: bool) -> void:
@@ -81,6 +117,7 @@ func _on_dev_level_requested(scene_path: String, unlock_all: bool) -> void:
 		GameState.suppress_ability_popup = false
 	await SceneManager.change_room(scene_path, &"start")
 	player.set_locked(false)
+	_set_gameplay_ui(true)
 	EventBus.toast.emit("DEV WARP: " + scene_path.get_file().get_basename().to_upper())
 
 

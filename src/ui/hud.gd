@@ -1,6 +1,9 @@
 extends Control
-## Placeholder HUD, drawn in code: HP segments, capacitor bar, ability chip,
-## hack progress, toast line. Event-driven: no polling of gameplay nodes.
+## Gameplay HUD: HP segments, capacitor bar, EMP indicator, hack progress,
+## boss HP bar, toast line, and interactive top-right MAP & PAUSE buttons.
+
+signal pause_requested
+signal map_requested
 
 const TEAL := Color("34D399")
 const CYAN := Color("2AF5FF")
@@ -17,10 +20,22 @@ var _boss_hp: int = 0
 var _boss_max: int = 0
 var _toast: String = ""
 var _toast_t: float = 0.0
+var _map_btn_rect: Rect2 = Rect2()
+var _pause_btn_rect: Rect2 = Rect2()
+var _buttons_enabled: bool = false
+
+
+func set_buttons_enabled(enabled: bool) -> void:
+	if _buttons_enabled != enabled:
+		_buttons_enabled = enabled
+		queue_redraw()
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(_update_button_rects)
+	_update_button_rects()
 	EventBus.player_hp_changed.connect(func(c: int, _m: int) -> void:
 		_hp = c
 		queue_redraw())
@@ -49,7 +64,42 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _update_button_rects() -> void:
+	var vw := maxf(size.x, 480.0)
+	var right_pad := 10.0
+	var top_pad := 8.0
+	var screen := DisplayServer.screen_get_size()
+	if screen.x > 0 and screen.y > 0:
+		var safe := DisplayServer.get_display_safe_area()
+		if safe.size.x > 0 and safe.size.y > 0:
+			var sx := vw / float(screen.x)
+			var sy := maxf(size.y, 270.0) / float(screen.y)
+			right_pad += clampf(float(screen.x - safe.end.x) * sx, 0.0, 44.0)
+			top_pad += clampf(float(safe.position.y) * sy, 0.0, 20.0)
+	_pause_btn_rect = Rect2(vw - right_pad - 24.0, top_pad, 24.0, 20.0)
+	_map_btn_rect = Rect2(_pause_btn_rect.position.x - 36.0, top_pad, 32.0, 20.0)
+
+
+func _input(event: InputEvent) -> void:
+	if not _buttons_enabled or get_tree().paused:
+		return
+	var tap_pos := Vector2(-1, -1)
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		tap_pos = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		tap_pos = (event as InputEventMouseButton).position
+	if tap_pos.x < 0.0:
+		return
+	if _pause_btn_rect.grow(5.0).has_point(tap_pos):
+		get_viewport().set_input_as_handled()
+		pause_requested.emit()
+	elif _map_btn_rect.grow(5.0).has_point(tap_pos):
+		get_viewport().set_input_as_handled()
+		map_requested.emit()
+
+
 func _draw() -> void:
+	_update_button_rects()
 	var font := ThemeDB.fallback_font
 	for i in range(GameState.MAX_HP):
 		var r := Rect2(8 + i * 12, 8, 10, 6)
@@ -77,3 +127,15 @@ func _draw() -> void:
 		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 8), DARK)
 		draw_rect(Rect2(bx, by, bw, 6), STEEL.darkened(0.5))
 		draw_rect(Rect2(bx, by, bw * (float(_boss_hp) / float(_boss_max)), 6), Color("FF3B5C"))
+	if _buttons_enabled and not get_tree().paused:
+		# Top-right MAP button
+		draw_rect(_map_btn_rect, Color(0.04, 0.07, 0.12, 0.78))
+		draw_rect(_map_btn_rect, Color(0.16, 0.96, 1.0, 0.75), false, 1.0)
+		draw_string(font, Vector2(_map_btn_rect.position.x, _map_btn_rect.position.y + 13.0), "MAP", HORIZONTAL_ALIGNMENT_CENTER, _map_btn_rect.size.x, 7, CYAN)
+		# Top-right PAUSE (II) button
+		draw_rect(_pause_btn_rect, Color(0.04, 0.07, 0.12, 0.78))
+		draw_rect(_pause_btn_rect, Color(0.98, 0.80, 0.08, 0.80), false, 1.0)
+		var px := _pause_btn_rect.position.x + 8.0
+		var py := _pause_btn_rect.position.y + 5.0
+		draw_rect(Rect2(px, py, 3.0, 10.0), Color("FACC15"))
+		draw_rect(Rect2(px + 5.0, py, 3.0, 10.0), Color("FACC15"))

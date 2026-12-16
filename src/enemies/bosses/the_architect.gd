@@ -14,6 +14,7 @@ enum S { LATTICE_IDLE, PULSE_RING, CORRUPTION_WARN, CORRUPTION_SURGE, FIREWALL_B
 const BOSS_NAME := "THE ARCHITECT // AEGIS-9 CORE"
 const MAX_HP := 300
 const TEX_BOSS := preload("res://assets/art/enemies/boss_the_architect.png")
+const TEX_CORRUPTION := preload("res://assets/art/enemies/corruption_surge_sheet.png")
 
 var phase: int = 1
 var firewall_active: bool = false
@@ -21,9 +22,11 @@ var nodes_remaining: int = 0
 
 var _state: S = S.LATTICE_IDLE
 var _t: float = 0.0
+var _anim_t: float = 0.0
 var _cycle: int = 0
 var _flash_t: float = 0.0
 var _root_nodes: Array[Node2D] = []
+var _surge_sprites: Array[Sprite2D] = []
 var _sprite: Sprite2D
 
 var _health: HealthComponent
@@ -62,6 +65,19 @@ func _ready() -> void:
 	_emp.emp_hit.connect(_on_emp)
 
 	EventBus.boss_hp_changed.emit(BOSS_NAME, MAX_HP, MAX_HP)
+
+	# 17 tiled floor Static Corruption surge sprites spanning x = -272..+272 flush on floor (y = +144)
+	for i in range(17):
+		var cs := Sprite2D.new()
+		cs.texture = TEX_CORRUPTION
+		cs.hframes = 8
+		cs.frame = 0
+		cs.position = Vector2(-256.0 + float(i) * 32.0, 128.0)
+		cs.flip_h = (i % 2 == 1)
+		cs.z_index = 6
+		cs.visible = false
+		add_child(cs)
+		_surge_sprites.append(cs)
 
 
 func _exit_tree() -> void:
@@ -161,7 +177,8 @@ func _physics_process(delta: float) -> void:
 				_t = 0.0
 				EventBus.feedback_requested.emit(&"medium", global_position)
 		S.CORRUPTION_SURGE:
-			if p != null and p.is_on_floor() and not p.is_phase_dashing():
+			var on_ground_floor := p != null and p.global_position.y >= global_position.y + 130.0
+			if on_ground_floor and p.is_on_floor() and not p.is_phase_dashing():
 				var hb := HitboxComponent.new()
 				hb.damage = 1
 				hb.knockback = 130.0
@@ -176,6 +193,8 @@ func _physics_process(delta: float) -> void:
 				_state = S.LATTICE_IDLE
 				_t = 0.0
 
+	_anim_t += delta
+	_update_surge_sprites()
 	var t := Time.get_ticks_msec() / 1000.0
 	var target_sc := Vector2(0.95 + sin(t * 3.0) * 0.03, 0.95 + sin(t * 3.0) * 0.03)
 	var target_rot := sin(t * 1.6) * 0.04
@@ -205,6 +224,30 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _update_surge_sprites() -> void:
+	var show_warn := (_state == S.CORRUPTION_WARN)
+	var show_surge := (_state == S.CORRUPTION_SURGE)
+	var vis := show_warn or show_surge
+	for i in range(_surge_sprites.size()):
+		var cs := _surge_sprites[i]
+		cs.visible = vis
+		if not vis:
+			continue
+		if show_warn:
+			var wf := int(_anim_t * 10.0 + float(i)) % 2
+			cs.frame = wf
+			cs.scale = Vector2.ONE
+			cs.position.y = 128.0
+			cs.modulate = Color(1.0, 0.95, 0.85, 0.88 if wf == 1 else 0.58)
+		else:
+			var base_f := int(_anim_t * 18.0)
+			cs.frame = 2 + ((base_f + i * 2) % 6)
+			var sy := 0.95 + 0.16 * absf(sin(_anim_t * 22.0 + float(i) * 0.9))
+			cs.scale = Vector2(1.0, sy)
+			cs.position.y = 128.0 - (sy - 1.0) * 16.0
+			cs.modulate = Color(1.15, 1.02, 1.08, 1.0)
+
+
 func _fire_radial_pulse(p: Player) -> void:
 	var count := 8 if phase >= 2 else 6
 	var base := (p.global_position + Vector2(0, -14) - global_position).angle() if p != null else PI * 0.5
@@ -221,6 +264,8 @@ func _die() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_root_nodes.clear()
+	for cs in _surge_sprites:
+		cs.visible = false
 	remove_from_group(&"enemy")
 	EventBus.boss_hp_changed.emit("", 0, 0)
 	defeated.emit()
@@ -243,8 +288,11 @@ func _draw() -> void:
 			draw_rect(Rect2(n.position - Vector2(8, 8), Vector2(16, 16)), Color("141923"))
 			draw_rect(Rect2(n.position - Vector2(8, 8), Vector2(16, 16)), cyan, false, 1.0)
 			draw_circle(n.position, 3.0, cyan)
-	# Floor Static Corruption telegraph / surge
+	# Soft floor glow halo beneath animated Static Corruption sprites
 	if _state == S.CORRUPTION_WARN:
-		draw_rect(Rect2(-260, 128, 520, 6), Color(0.98, 0.8, 0.08, 0.65))
+		var blink := 0.45 + 0.55 * float(int(_t * 18.0) % 2)
+		draw_rect(Rect2(-272, 138, 544, 6), Color(0.98, 0.78, 0.10, 0.25 * blink))
 	elif _state == S.CORRUPTION_SURGE:
-		draw_rect(Rect2(-260, 122, 520, 14), Color(1.0, 0.23, 0.36, 0.82))
+		var flk := 0.8 + 0.2 * sin(_anim_t * 30.0)
+		draw_rect(Rect2(-272, 120, 544, 24), Color(1.0, 0.14, 0.34, 0.18 * flk))
+		draw_rect(Rect2(-272, 136, 544, 8), Color(1.0, 0.32, 0.52, 0.30 * flk))

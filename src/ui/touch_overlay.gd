@@ -11,13 +11,19 @@ const BASE_STICK_CENTER := Vector2(42, 228)
 const BASE_STICK_RADIUS := 26.0
 const DEADZONE := 0.22
 const EMP_HOLD_TIME := 0.35
+const BUTTON_ICONS := {
+	&"jump": preload("res://assets/art/ui/touch/jump.png"),
+	&"attack": preload("res://assets/art/ui/touch/attack.png"),
+	&"tech": preload("res://assets/art/ui/touch/tech.png"),
+	&"dash": preload("res://assets/art/ui/touch/dash.png"),
+	&"shoot": preload("res://assets/art/ui/touch/shoot.png"),
+}
 const BASE_BUTTONS := {
-	&"jump": {"pos": Vector2(438, 228), "r": 16.0, "label": "JMP", "color": Color("34D399")},
-	&"attack": {"pos": Vector2(396, 240), "r": 16.0, "label": "ATK", "color": Color("FF3B5C")},
-	&"tech": {"pos": Vector2(396, 198), "r": 15.0, "label": "TEC", "color": Color("2AF5FF")},
-	&"dash": {"pos": Vector2(440, 184), "r": 14.0, "label": "DSH", "color": Color("38BDF8")},
-	&"shoot": {"pos": Vector2(356, 244), "r": 13.0, "label": "PLS", "color": Color("FACC15")},
-	&"map": {"pos": Vector2(452, 20), "r": 13.0, "label": "MAP", "color": Color("94A3B8")},
+	&"jump": {"pos": Vector2(436, 226), "r": 21.0, "label": "JMP", "color": Color("34D399")},
+	&"attack": {"pos": Vector2(388, 238), "r": 16.5, "label": "ATK", "color": Color("FF3B5C")},
+	&"tech": {"pos": Vector2(390, 194), "r": 15.5, "label": "TEC", "color": Color("2AF5FF")},
+	&"dash": {"pos": Vector2(438, 176), "r": 14.5, "label": "DSH", "color": Color("38BDF8")},
+	&"shoot": {"pos": Vector2(346, 240), "r": 14.0, "label": "PLS", "color": Color("FACC15")},
 }
 
 var _rest_stick_center: Vector2 = BASE_STICK_CENTER
@@ -165,6 +171,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_press(index: int, pos: Vector2) -> void:
+	# Reserve top-right HUD corner for MAP and PAUSE buttons
+	var vw := maxf(size.x, 480.0)
+	if pos.x >= vw - 96.0 - _safe_insets.y and pos.y <= 38.0 + _safe_insets.z:
+		return
 	for action: StringName in _buttons:
 		var b: Dictionary = _buttons[action]
 		if pos.distance_to(b["pos"]) <= float(b["r"]) + 7.0:
@@ -277,7 +287,17 @@ func _draw() -> void:
 			var pct := clampf(_tech_hold_t / EMP_HOLD_TIME, 0.0, 1.0)
 			draw_arc(pos, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * pct, 36, cyan, 2.2, true)
 
-		var lbl := String(b["label"])
-		var lbl_col := Color(1, 1, 1, 0.42 if locked else 0.96)
-		draw_string(font, pos + Vector2(-r + 0.6, 3.6), lbl, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 7, Color(0, 0, 0, 0.75))
-		draw_string(font, pos + Vector2(-r, 3.0), lbl, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 7, lbl_col)
+		# Crisp HD icon centered inside button (replaces text labels)
+		var icon: Texture2D = BUTTON_ICONS.get(action, null)
+		if icon != null:
+			var icon_sz := r * (1.36 if down else 1.28)
+			var icon_rect := Rect2(pos - Vector2(icon_sz * 0.5, icon_sz * 0.5), Vector2(icon_sz, icon_sz))
+			var icon_a := 0.35 if locked else (1.0 if down else 0.94)
+			# Subtle drop shadow for contrast over bright backgrounds
+			draw_texture_rect(icon, Rect2(icon_rect.position + Vector2(0.8, 1.0), icon_rect.size), false, Color(0, 0, 0, 0.55 * icon_a))
+			draw_texture_rect(icon, icon_rect, false, Color(1, 1, 1, icon_a))
+		else:
+			var lbl := String(b["label"])
+			var lbl_col := Color(1, 1, 1, 0.42 if locked else 0.96)
+			draw_string(font, pos + Vector2(-r + 0.6, 3.6), lbl, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 7, Color(0, 0, 0, 0.75))
+			draw_string(font, pos + Vector2(-r, 3.0), lbl, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 7, lbl_col)

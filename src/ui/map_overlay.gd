@@ -1,6 +1,15 @@
 extends Control
-## Toggleable World Map, Unlocked Abilities, and Firmware Equip Overlay.
-## Press Tab (map) or Esc (pause) to open/close; pauses the SceneTree while open.
+## Toggleable Pause Menu, World Map & Firmware, and Settings Overlay.
+## Press Esc (pause) or Tab (map), or tap the top-right PAUSE / MAP HUD buttons.
+
+signal return_to_title_requested
+
+const PAUSE_ITEMS: Array[Dictionary] = [
+	{"id": &"resume", "label": "RESUME GAME"},
+	{"id": &"map", "label": "MAP & FIRMWARE"},
+	{"id": &"settings", "label": "SETTINGS"},
+	{"id": &"title", "label": "RETURN TO TITLE"},
+]
 
 const ROOM_NODES: Dictionary = {
 	"shelter_hub": {"pos": Vector2(54, 66), "label": "SHELTER"},
@@ -67,9 +76,11 @@ const TAB_BTN_RECT := Rect2(300, 19, 76, 16)
 const CLOSE_BTN_RECT := Rect2(382, 19, 72, 16)
 
 var _open: bool = false
+var allow_hotkeys: bool = false
 var _selected_fw: int = 0
-var _tab: int = 0   # 0 = MAP & FIRMWARE, 1 = SETTINGS
+var _tab: int = 0   # 0 = MAP & FIRMWARE, 1 = SETTINGS, 2 = PAUSE MENU
 var _selected_setting: int = 0
+var _selected_pause: int = 0
 var _dragging_slider: int = -1
 
 
@@ -80,11 +91,32 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("map") or event.is_action_pressed("pause"):
-		toggle()
+	if event.is_action_pressed("pause"):
+		if _open:
+			toggle()
+		elif allow_hotkeys:
+			open_pause()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("map"):
+		if not _open:
+			if not allow_hotkeys:
+				return
+			open_map()
+		elif _tab != 0:
+			_tab = 0
+			AudioManager.play_sfx(&"ui_confirm", 0.0)
+			queue_redraw()
+		else:
+			toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if not _open:
+		return
+	if _tab == 2:
+		_handle_pause_input(event)
 		return
 	if event.is_action_pressed("dash"):
 		_tab = 1 - _tab
@@ -112,6 +144,40 @@ func _unhandled_input(event: InputEvent) -> void:
 			AudioManager.play_sfx(&"ui_confirm", 0.0)
 			queue_redraw()
 		get_viewport().set_input_as_handled()
+
+
+func _handle_pause_input(event: InputEvent) -> void:
+	if event.is_action_pressed("move_up"):
+		_selected_pause = (_selected_pause - 1 + PAUSE_ITEMS.size()) % PAUSE_ITEMS.size()
+		AudioManager.play_sfx(&"ui_move", 0.0)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_down"):
+		_selected_pause = (_selected_pause + 1) % PAUSE_ITEMS.size()
+		AudioManager.play_sfx(&"ui_move", 0.0)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("jump") or event.is_action_pressed("attack") or event.is_action_pressed("tech"):
+		_activate_pause_item(PAUSE_ITEMS[_selected_pause]["id"])
+		get_viewport().set_input_as_handled()
+
+
+func _activate_pause_item(id: StringName) -> void:
+	AudioManager.play_sfx(&"ui_confirm", 0.0)
+	match id:
+		&"resume":
+			if _open:
+				toggle()
+		&"map":
+			_tab = 0
+			queue_redraw()
+		&"settings":
+			_tab = 1
+			queue_redraw()
+		&"title":
+			if _open:
+				toggle()
+			return_to_title_requested.emit()
 
 
 func _handle_settings_input(event: InputEvent) -> void:
@@ -187,6 +253,14 @@ func _panel_origin() -> Vector2:
 
 func _handle_pointer_down(raw_pos: Vector2) -> void:
 	var pos := raw_pos - _panel_origin()
+	if _tab == 2:
+		for i in range(PAUSE_ITEMS.size()):
+			var btn := Rect2(150.0, 96.0 + float(i) * 30.0, 180.0, 24.0)
+			if btn.has_point(pos):
+				_selected_pause = i
+				_activate_pause_item(PAUSE_ITEMS[i]["id"])
+				return
+		return
 	if CLOSE_BTN_RECT.has_point(pos):
 		AudioManager.play_sfx(&"ui_confirm", 0.0)
 		toggle()
@@ -236,8 +310,20 @@ func _apply_slider_drag(idx: int, raw_x_px: float) -> void:
 
 
 func open_pause() -> void:
+	_tab = 2
+	_selected_pause = 0
 	if not _open:
 		toggle()
+	else:
+		queue_redraw()
+
+
+func open_map() -> void:
+	_tab = 0
+	if not _open:
+		toggle()
+	else:
+		queue_redraw()
 
 
 func open_settings() -> void:
@@ -269,6 +355,9 @@ func _draw() -> void:
 
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65))
 	draw_set_transform(_panel_origin(), 0.0, Vector2.ONE)
+	if _tab == 2:
+		_draw_pause_menu(font, border, cyan, muted)
+		return
 	draw_rect(Rect2(16, 16, 448, 238), bg)
 	draw_rect(Rect2(16, 16, 448, 238), border, false, 1.0)
 	var title := "ROOT BREACH // LATTICE MAP & FIRMWARE" if _tab == 0 else "ROOT BREACH // AUDIO & ACCESSIBILITY"
@@ -372,3 +461,22 @@ func _draw_settings_tab(font: Font, border: Color, cyan: Color, emerald: Color, 
 			draw_string(font, Vector2(390, y), "%d%%" % int(round(v * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color.WHITE)
 
 	draw_string(font, Vector2(42, 236), "[TAP/DRAG] OR [ARROWS] ADJUST   [SHIFT/K] MAP   [ESC] CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, muted)
+
+
+func _draw_pause_menu(font: Font, border: Color, cyan: Color, muted: Color) -> void:
+	var gold := Color("FACC15")
+	draw_rect(Rect2(118, 42, 244, 186), Color(0.035, 0.047, 0.07, 0.96))
+	draw_rect(Rect2(118, 42, 244, 186), gold, false, 1.0)
+	draw_string(font, Vector2(118, 66), "GAME PAUSED", HORIZONTAL_ALIGNMENT_CENTER, 244, 12, gold)
+	draw_line(Vector2(142, 76), Vector2(338, 76), border, 1.0)
+	for i in range(PAUSE_ITEMS.size()):
+		var item: Dictionary = PAUSE_ITEMS[i]
+		var btn := Rect2(150.0, 96.0 + float(i) * 30.0, 180.0, 24.0)
+		var sel := (i == _selected_pause)
+		var is_title: bool = (StringName(item["id"]) == &"title")
+		var accent := Color("FF3B5C") if is_title else cyan
+		draw_rect(btn, Color(0.20, 0.07, 0.10, 0.95) if (sel and is_title) else (Color(0.06, 0.22, 0.30, 0.95) if sel else Color(0.07, 0.09, 0.14, 0.92)))
+		draw_rect(btn, accent if sel else border, false, 1.0)
+		var pfx := "> " if sel else "  "
+		draw_string(font, Vector2(btn.position.x, btn.position.y + 15.5), pfx + String(item["label"]), HORIZONTAL_ALIGNMENT_CENTER, btn.size.x, 8, Color.WHITE if sel else muted)
+	draw_string(font, Vector2(118, 222), "[UP/DN] SELECT  [SPACE/TAP] CONFIRM  [ESC] RESUME", HORIZONTAL_ALIGNMENT_CENTER, 244, 6, muted)
