@@ -23,6 +23,7 @@ var _toast_t: float = 0.0
 var _map_btn_rect: Rect2 = Rect2()
 var _pause_btn_rect: Rect2 = Rect2()
 var _buttons_enabled: bool = false
+var _last_paused: bool = false
 
 
 func set_buttons_enabled(enabled: bool) -> void:
@@ -59,9 +60,20 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var is_p := get_tree().paused
+	if is_p != _last_paused:
+		_last_paused = is_p
+		_update_button_rects()
+		queue_redraw()
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		call_deferred("_update_button_rects")
+		call_deferred("queue_redraw")
 
 
 func _update_button_rects() -> void:

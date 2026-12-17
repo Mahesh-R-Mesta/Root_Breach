@@ -12,6 +12,8 @@ extends Node2D
 
 const TILE := 16
 const BG_TEXTURE := "res://assets/art/backgrounds/district_far_480x270.png"
+const BG_MID_TEXTURE := "res://assets/art/backgrounds/parallax_mid_480x270.png"
+const BG_NEAR_TEXTURE := "res://assets/art/backgrounds/parallax_near_480x270.png"
 
 @export var room_id: StringName = &""
 @export var region_name: String = ""
@@ -178,24 +180,30 @@ func _place(node: Node2D, pos: Vector2) -> void:
 
 
 func _add_background() -> void:
-	var tex := load(BG_TEXTURE) as Texture2D
-	if tex == null:
-		return
-	var p := Parallax2D.new()
-	p.name = "FarBackground"
-	p.scroll_scale = Vector2(0.3, 1.0)
-	p.repeat_size = Vector2(tex.get_width(), 0)
-	p.repeat_times = ceili(_bounds.size.x / tex.get_width()) + 2
-	p.z_index = -20
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.centered = false
-	s.modulate = region_tint
-	p.add_child(s)
-	add_child(p)
+	_add_parallax_layer("FarBackground", BG_TEXTURE, Vector2(0.18, 0.96), -30, region_tint)
+	_add_parallax_layer("MidParallax", BG_MID_TEXTURE, Vector2(0.45, 0.98), -20, region_tint * Color(0.92, 0.92, 0.95, 0.88))
+	_add_parallax_layer("NearParallax", BG_NEAR_TEXTURE, Vector2(0.72, 1.0), -12, region_tint * Color(0.85, 0.85, 0.90, 0.82))
 
 	var atmo := AtmosphereLayer.new()
 	atmo.name = "Atmosphere"
 	atmo.bounds = _bounds
 	atmo.kind = AtmosphereLayer.kind_for_room(room_id)
 	add_child(atmo)
+
+
+func _add_parallax_layer(layer_name: String, tex_path: String, scroll: Vector2, z: int, tint: Color) -> void:
+	var tex := load(tex_path) as Texture2D
+	if tex == null:
+		return
+	var p := Parallax2D.new()
+	p.name = layer_name
+	p.scroll_scale = scroll
+	p.repeat_size = Vector2(tex.get_width(), 0)
+	p.repeat_times = ceili(_bounds.size.x / tex.get_width()) + 3
+	p.z_index = z
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.modulate = tint
+	p.add_child(s)
+	add_child(p)

@@ -115,9 +115,16 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		S.STALK:
 			cloaked = false
+			var chase_spd := 115.0 if phase == 2 else 88.0
 			if p != null:
-				_face = 1 if p.global_position.x >= global_position.x else -1
-			velocity.x = _face * (115.0 if phase == 2 else 88.0)
+				var dx := p.global_position.x - global_position.x
+				if absf(dx) > 12.0:
+					_face = 1 if dx > 0.0 else -1
+					velocity.x = _face * chase_spd
+				else:
+					velocity.x = move_toward(velocity.x, 0.0, 520.0 * delta)
+			else:
+				velocity.x = _face * chase_spd
 			if _t >= 1.0 * spd:
 				_t = 0.0
 				_cycle = (_cycle + 1) % 2
@@ -138,7 +145,9 @@ func _physics_process(delta: float) -> void:
 		S.CLOAK_CHARGE:
 			velocity.x = 0.0
 			if p != null:
-				_face = 1 if p.global_position.x >= global_position.x else -1
+				var dx := p.global_position.x - global_position.x
+				if absf(dx) > 10.0:
+					_face = 1 if dx > 0.0 else -1
 			if _t >= 0.72 * spd:
 				_state = S.EXEC_DASH
 				cloaked = false

@@ -160,9 +160,16 @@ func _physics_process(delta: float) -> void:
 
 	match _state:
 		S.MARCH:
+			var walk_spd := 52.0 if phase == 2 else 36.0
 			if p != null:
-				_face = 1 if p.global_position.x >= global_position.x else -1
-			velocity.x = _face * (52.0 if phase == 2 else 36.0)
+				var dx := p.global_position.x - global_position.x
+				if absf(dx) > 14.0:
+					_face = 1 if dx > 0.0 else -1
+					velocity.x = _face * walk_spd
+				else:
+					velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
+			else:
+				velocity.x = _face * walk_spd
 			if _t >= 1.6 * spd:
 				_t = 0.0
 				_cycle = (_cycle + 1) % 3

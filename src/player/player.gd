@@ -210,6 +210,9 @@ func _physics_process(delta: float) -> void:
 	_update_hack_candidate()
 	_tick_tether(delta)
 
+	if state == State.NORMAL and _water_depth > 0 and GameState.has_ability(&"hydro_thruster"):
+		state = State.SWIM
+
 	match state:
 		State.DASH:
 			_tick_dash(delta)
@@ -354,8 +357,14 @@ func _move(dir: float, delta: float) -> void:
 
 	if state == State.HURT:
 		_hurt_time -= delta
+		if _water_depth > 0 and GameState.has_ability(&"hydro_thruster"):
+			velocity = velocity.move_toward(Vector2.ZERO, 420.0 * delta)
+			move_and_slide()
+			if _hurt_time <= 0.0:
+				state = State.SWIM
+			return
 		if _hurt_time <= 0.0:
-			state = State.NORMAL
+			state = State.SWIM if (_water_depth > 0 and GameState.has_ability(&"hydro_thruster")) else State.NORMAL
 	elif _wall_lock <= 0.0:
 		var speed_scale := 1.0
 		if wet_slow:

@@ -109,11 +109,14 @@ func _rebuild_layout() -> void:
 
 
 func _process(delta: float) -> void:
-	var want_vis := _active and not get_tree().paused
+	var want_vis := _should_show() and not get_tree().paused
+	_active = _should_show()
 	if visible != want_vis:
 		visible = want_vis
 		if not want_vis:
 			release_all()
+		else:
+			_rebuild_layout()
 	if not visible:
 		return
 	if _pressed.has(&"tech"):
@@ -126,6 +129,13 @@ func _process(delta: float) -> void:
 		_tech_hold_t = 0.0
 		_emp_vibrated = false
 		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		release_all()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		call_deferred("_rebuild_layout")
 
 
 ## Returns Vector4(left, right, top, bottom) safe-area insets in viewport px.
